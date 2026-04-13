@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { toStaffLoginEmail } from '../lib/orgSlug';
 
 export default function StaffAuthPage() {
   const navigate = useNavigate();
@@ -40,7 +39,7 @@ export default function StaffAuthPage() {
     // If it's not a healthpowr.app login email (e.g. they entered personal email),
     // we still attempt sign-in — it will fail with "Invalid login credentials" if wrong.
     try {
-      await signIn({ email: emailToUse, password });
+      await signIn({ email: emailToUse, password, expectedRole: 'organization' });
       navigate('/cbo', { replace: true });
     } catch (err: any) {
       const msg = err?.message || 'Unable to sign in.';

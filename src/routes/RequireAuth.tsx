@@ -35,9 +35,12 @@ export function RequireAuth({
   const effectiveRole = profile?.role ?? user.role;
   const roleList = allowedRoles ?? (role ? [role] : undefined);
 
+  // Strict role enforcement: each role can only access its own portal
   if (roleList && roleList.length > 0 && !roleList.includes(effectiveRole)) {
-    const target = effectiveRole === 'admin' ? '/admin' : effectiveRole === 'organization' ? '/cbo' : '/client';
-    return <Navigate to={target} replace />;
+    // Redirect to the correct portal for their role
+    if (effectiveRole === 'admin') return <Navigate to="/admin" replace />;
+    if (effectiveRole === 'organization') return <Navigate to="/cbo" replace />;
+    return <Navigate to="/client" replace />;
   }
 
   return <>{children}</>;

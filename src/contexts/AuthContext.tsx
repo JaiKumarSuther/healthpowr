@@ -259,11 +259,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const expectedRole = pendingExpectedRoleRef.current;
             if (expectedRole) {
               const actualRole = await getResolvedRole(supaUser);
-              const isAllowed =
-                expectedRole === "organization"
-                  ? actualRole === "organization" || actualRole === "admin"
-                  : actualRole === expectedRole;
-              if (!isAllowed) {
+              // Strict equality: each role can only login through its own portal
+              if (actualRole !== expectedRole) {
                 pendingExpectedRoleRef.current = null;
                 await supabase.auth.signOut();
                 return;
@@ -321,20 +318,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const signedInUser = data.user;
         if (!signedInUser) throw new Error("Sign in failed. Please try again.");
         const actualRole = await getResolvedRole(signedInUser);
-        const isAllowed =
-          expectedRole === "organization"
-            ? actualRole === "organization" || actualRole === "admin"
-            : actualRole === expectedRole;
-        if (!isAllowed) {
+        // Strict equality: each role can only login through its own portal
+        if (actualRole !== expectedRole) {
           await supabase.auth.signOut();
           pendingExpectedRoleRef.current = null;
-          throw new Error(
-            expectedRole === "community_member"
-              ? "This account is a Provider account. Please switch to Provider Portal to sign in."
-              : expectedRole === "organization"
-                ? "This account is a Client account. Please switch to Client Portal to sign in."
-                : "This account is not an Admin account.",
-          );
+          // Generic error: do not reveal actual account role
+          throw new Error("Account not found or unauthorized access.");
         }
       }
       // Keep pendingExpectedRoleRef set until auth listener runs so it can block user hydration.

@@ -2,29 +2,53 @@ import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 
-const ADMIN_PASSKEY_FALLBACK = 'HealthPowrAdmin';
-
 export default function AdminPasskeyPage() {
   const [passkey, setPasskey] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const expectedPasskey = (import.meta.env.VITE_ADMIN_PASSKEY as string | undefined) || ADMIN_PASSKEY_FALLBACK;
-
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setIsSubmitting(true);
 
+    const trimmed = passkey.trim();
+    if (!trimmed) {
+      setError('Passkey is required.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      if (passkey.trim() !== expectedPasskey) {
-        setError('Invalid passkey.');
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+
+      if (!supabaseUrl || !anonKey) {
+        setError('Configuration error. Contact administrator.');
         return;
       }
 
+      const res = await fetch(`${supabaseUrl}/functions/v1/verify-admin-passkey`, {
+        method: 'POST',
+        headers: {
+          apikey: anonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ passkey: trimmed }),
+      });
+
+      const data = await res.json().catch(() => null) as { valid?: boolean; error?: string } | null;
+
+      if (!res.ok || !data?.valid) {
+        setError(data?.error || 'Invalid passkey.');
+        return;
+      }
+
+      // Store verification in sessionStorage (valid for this browser tab only)
       window.sessionStorage.setItem('hp_admin_passkey_ok', 'true');
-      navigate('/admin-login', { replace: true });
+      navigate('/', { replace: true });
+    } catch {
+      setError('Unable to verify passkey. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -32,7 +56,7 @@ export default function AdminPasskeyPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-sm">
+      <form onSubmit={(e) => void handleSubmit(e)} className="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-6 space-y-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />

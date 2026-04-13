@@ -138,7 +138,13 @@ export const authApi = {
     userId: string,
     metadataRole?: unknown,
   ): Promise<UserRole> {
-    // Check metadata first
+    const profile = await this.fetchProfile(userId);
+
+    // Profile admin wins even when JWT user_metadata is stale (e.g. role promoted in Table Editor only).
+    if (profile?.role === "admin") {
+      return "admin";
+    }
+
     if (
       metadataRole === "community_member" ||
       metadataRole === "organization" ||
@@ -147,8 +153,6 @@ export const authApi = {
       return metadataRole;
     }
 
-    // Fallback to profile
-    const profile = await this.fetchProfile(userId);
     if (
       profile?.role === "community_member" ||
       profile?.role === "organization" ||

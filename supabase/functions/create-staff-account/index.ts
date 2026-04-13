@@ -50,12 +50,14 @@ function generateTempPassword(): string {
   return pass.split("").sort(() => 0.5 - Math.random()).join("");
 }
 
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") || "*";
+
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json",
-      "access-control-allow-origin": "*",
+      "access-control-allow-origin": ALLOWED_ORIGIN,
       "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
     },
   });
@@ -66,7 +68,7 @@ Deno.serve(async (req) => {
     return new Response(null, {
       status: 204,
       headers: {
-        "access-control-allow-origin": "*",
+        "access-control-allow-origin": ALLOWED_ORIGIN,
         "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
         "access-control-allow-methods": "POST, OPTIONS",
       },

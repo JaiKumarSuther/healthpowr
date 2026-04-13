@@ -172,7 +172,9 @@ export function AccountSettingsView({ hideBorough = false }: Props) {
       // Update to new password
       const { error: updateErr } = await supabase.auth.updateUser({ password: pwForm.next });
       if (updateErr) throw updateErr;
-      setPwMsg({ ok: true, text: 'Password updated successfully.' });
+      // Invalidate all other sessions so compromised sessions can't persist
+      try { await supabase.auth.signOut({ scope: 'others' }); } catch { /* non-blocking */ }
+      setPwMsg({ ok: true, text: 'Password updated successfully. All other sessions have been signed out.' });
       setPwForm({ current: '', next: '', confirm: '' });
     } catch (err: any) {
       setPwMsg({ ok: false, text: err?.message || 'Failed to update password.' });
